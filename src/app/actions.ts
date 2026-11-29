@@ -4,7 +4,8 @@ import { z } from 'zod'
 import { getDb } from '@/lib/db/client'
 import { hashIp } from '@/lib/ids'
 import { LIMITS, hit } from '@/lib/rate-limit'
-import { clearOwnerCookie, clientIp, readOwnerKey, setOwnerCookie } from '@/lib/server'
+import { checkAdminKey } from '@/lib/admin'
+import { clearAdminCookie, clearOwnerCookie, clientIp, readOwnerKey, setAdminCookie, setOwnerCookie } from '@/lib/server'
 import * as repo from '@/lib/trees'
 import { verifyTurnstile } from '@/lib/turnstile'
 import { createTreeSchema, customizeSchema, hangOrnamentSchema, treeIdSchema } from '@/lib/validation'
@@ -100,4 +101,26 @@ export async function deleteTreeAction(treeId: unknown): Promise<OwnerResult> {
     await repo.deleteTree(db, id)
     await clearOwnerCookie(id)
   })
+}
+
+export type AdminLoginResult = { ok: true } | Fail<'wrong' | 'rate' | 'generic'>
+
+// Yönetici girişi. Deneme sayısı IP özetine göre sınırlı; yanlış anahtar ile sınır aşımı ayrı mesaj verir.
+export async function adminLoginAction(key: unknown): Promise<AdminLoginResult> {
+  const parsed = z.string().max(200).safeParse(key)
+  if (!parsed.success) return { ok: false, error: 'wrong' }
+  try {
+    const db = await getDb()
+    if (!(await hit(db, `admin:${hashIp(await clientIp())}`, LIMITS.admin))) return { ok: false, error: 'rate' }
+    if (!checkAdminKey(parsed.data.trim())) return { ok: false, error: 'wrong' }
+    await setAdminCookie()
+    return { ok: true }
+  } catch (error) {
+    console.error('adminLogin', error)
+    return { ok: false, error: 'generic' }
+  }
+}
+
+export async function adminLogoutAction(): Promise<void> {
+  await clearAdminCookie()
 }

@@ -1,4 +1,5 @@
 import { cookies, headers } from 'next/headers'
+import { adminKeyHash, adminToken, isAdminToken } from './admin'
 import { OWNER_KEY_PATTERN, TREE_ID_PATTERN } from './ids'
 
 const PREFIX = '__Host-s-'
@@ -48,4 +49,21 @@ export async function clientIp(): Promise<string> {
 
 export function siteUrl(): string {
   return (process.env.NEXT_PUBLIC_SITE_URL ?? 'https://susle.miracdeprem.com').replace(/\/$/, '')
+}
+
+// Yönetici oturumu: 30 gün geçerli, yalnızca bu sitede ve yalnızca HTTPS ile gönderilir.
+const ADMIN_COOKIE = '__Host-susle-yonetim'
+const adminCookieOptions = { httpOnly: true, secure: true, sameSite: 'strict' as const, path: '/', maxAge: 60 * 60 * 24 * 30 }
+
+export async function isAdmin(): Promise<boolean> {
+  return isAdminToken((await cookies()).get(ADMIN_COOKIE)?.value)
+}
+
+export async function setAdminCookie(): Promise<void> {
+  const hash = adminKeyHash()
+  if (hash) (await cookies()).set(ADMIN_COOKIE, adminToken(hash), adminCookieOptions)
+}
+
+export async function clearAdminCookie(): Promise<void> {
+  ;(await cookies()).set(ADMIN_COOKIE, '', { ...adminCookieOptions, maxAge: 0 })
 }

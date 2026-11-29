@@ -698,6 +698,7 @@ h2 {
 
 input:not([type]),
 input[type='text'],
+input[type='password'],
 textarea {
   width: 100%;
   font: inherit;
@@ -2385,5 +2386,209 @@ html:has(dialog[open]) {
 
   .bar .btn-round {
     padding: 0 16px;
+  }
+}
+
+/* Yönetim sayfası: yalnızca site sahibi görür, sade ve okunaklı. */
+.admin {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 28px max(18px, calc((100% - 980px) / 2)) 60px;
+  min-height: 100svh;
+  color: var(--koyu);
+  background: var(--kar);
+  position: relative;
+  z-index: 5;
+}
+
+.admin h1 {
+  margin: 0;
+  font-size: 28px;
+}
+
+.admin h2 {
+  margin: 30px 0 6px;
+  font-size: 20px;
+}
+
+.admin-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.admin-login {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 380px;
+  margin: 12svh auto 0;
+}
+
+.admin-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.admin-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 14px;
+  border-radius: 14px;
+  background: #fff;
+  border: 1px solid var(--cizgi);
+}
+
+.admin-card b {
+  font-size: 30px;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-card span {
+  font-size: 14px;
+  color: var(--koyu-soluk);
+}
+
+.admin-legend {
+  margin: 0 0 10px;
+  font-size: 14px;
+  color: var(--koyu-soluk);
+}
+
+.admin-legend :is(.key-tree, .key-orn) {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-left: 8px;
+  border-radius: 3px;
+  vertical-align: middle;
+}
+
+.key-tree,
+.bar-tree {
+  background: #2e6b47;
+  fill: #2e6b47;
+}
+
+.key-orn,
+.bar-orn {
+  background: var(--kirmizi);
+  fill: var(--kirmizi);
+}
+
+.admin-days {
+  display: grid;
+  grid-template-columns: repeat(14, minmax(0, 1fr));
+  gap: 4px;
+  padding: 12px;
+  border-radius: 14px;
+  background: #fff;
+  border: 1px solid var(--cizgi);
+}
+
+.admin-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.admin-day .bars {
+  width: 100%;
+  height: 90px;
+}
+
+.admin-day small {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 11px;
+  color: var(--koyu-soluk);
+  white-space: nowrap;
+}
+
+.admin-day .nums {
+  font-variant-numeric: tabular-nums;
+  color: var(--koyu);
+}
+
+.admin-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.admin-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 4px 14px;
+  align-items: center;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #fff;
+  border: 1px solid var(--cizgi);
+}
+
+.admin-name {
+  font-weight: 700;
+  color: var(--koyu);
+  overflow-wrap: anywhere;
+}
+
+.admin-meta,
+.admin-count {
+  font-size: 14px;
+  color: var(--koyu-soluk);
+}
+
+.admin-count b {
+  color: var(--koyu);
+  font-size: 16px;
+}
+
+.admin-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  background: #e7eef8;
+  color: var(--koyu);
+}
+
+.admin-tag.mine {
+  background: #fde8eb;
+  color: var(--kirmizi-koyu);
+}
+
+.admin-tag.off {
+  background: #f3e3c4;
+}
+
+/* Dar ekranda her ağaç alt alta satırlardan oluşan bir kart; yana kaydırma yok. */
+@media (max-width: 700px) {
+  .admin-list li {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-days {
+    padding: 8px 6px;
+    gap: 2px;
+  }
+
+  .admin-day small {
+    font-size: 10px;
+  }
+
+  .admin-day .nums {
+    display: none;
   }
 }
