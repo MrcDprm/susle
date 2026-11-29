@@ -4,6 +4,8 @@ import { rowsOf, type Db } from './db/client'
 export const LIMITS = {
   ornament: { max: 10, windowSec: 3600 },
   tree: { max: 5, windowSec: 86400 },
+  // Yönetici anahtarı tahminine karşı: aynı IP on beş dakikada en fazla beş deneme.
+  admin: { max: 5, windowSec: 900 },
 } as const
 
 // Sabit pencereli sayaç. Tek SQL komutu olduğu için aynı anda gelen iki istek sayacı atlatamaz.
