@@ -1,9 +1,10 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { AdminLogin, AdminLogout } from '@/components/AdminLogin'
+import { OrnamentIcon } from '@/components/Art'
 import { adminKeyHash } from '@/lib/admin'
 import { getDb } from '@/lib/db/client'
-import { isLang, localePath } from '@/lib/i18n'
+import { dict, isLang, localePath } from '@/lib/i18n'
 import { isAdmin, ownedTreeKeys } from '@/lib/server'
 import { LIST_LIMIT, siteStats } from '@/lib/stats'
 
@@ -28,6 +29,7 @@ export default async function AdminPage({ params }: { params: Promise<{ lang: st
   }
 
   const stats = await siteStats(await getDb())
+  const names = dict('tr').ornaments
   const mine = new Set((await ownedTreeKeys()).map((o) => o.id))
   const peak = Math.max(1, ...stats.daily.map((d) => Math.max(d.trees, d.ornaments)))
   const cards: [string, number][] = [
@@ -80,7 +82,7 @@ export default async function AdminPage({ params }: { params: Promise<{ lang: st
       <section aria-labelledby="agaclar">
         <h2 id="agaclar">Ağaçlar</h2>
         <p className="admin-legend">
-          Yeniden eskiye. Senin işaretli olanlar bu tarayıcıda sahibi olduğun ağaçlar. Mesajlar 1 Ocak kilidi yüzünden burada da görünmez.
+          Yeniden eskiye. Senin işaretli olanlar bu tarayıcıda sahibi olduğun ağaçlar. Süslerin listesinde mesaj metinleri yok.
           {stats.list.length === LIST_LIMIT && ` Yalnızca son ${LIST_LIMIT} ağaç gösteriliyor.`}
         </p>
         <ul className="admin-list">
@@ -101,6 +103,28 @@ export default async function AdminPage({ params }: { params: Promise<{ lang: st
                 {t.ornaments > 0 && <small> · {t.publicOrnaments} herkese açık</small>}
                 {t.lastOrnamentAt && <small> · son süs {dateTime.format(new Date(t.lastOrnamentAt))}</small>}
               </span>
+              {t.hung.length > 0 && (
+                <details className="admin-orns">
+                  <summary>Süsleri gör</summary>
+                  <ul>
+                    {t.hung.map((o, i) => (
+                      <li key={i}>
+                        <span className="admin-orn-icon">
+                          <OrnamentIcon kind={o.kind} />
+                        </span>
+                        <span className="admin-orn-who">
+                          <b>{o.authorName ?? 'Anonim'}</b>
+                          <small>{names[o.kind] ?? 'Süs'}</small>
+                        </span>
+                        <span className="admin-orn-when">
+                          {dateTime.format(new Date(o.createdAt))}
+                          <span className={`admin-tag ${o.isPublic ? '' : 'off'}`}>{o.isPublic ? 'herkese açık' : 'gizli'}</span>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
             </li>
           ))}
         </ul>

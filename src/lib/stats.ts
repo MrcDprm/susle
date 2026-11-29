@@ -1,8 +1,11 @@
 import { sql } from 'drizzle-orm'
 import { rowsOf, type Db } from './db/client'
 
-// Yönetici sayfası için sayılar. Mesaj metinleri ve yazan adları sorguya hiç girmez:
-// 1 Ocak kilidi bu sayfada da geçerli, sahibin anahtarı ve IP özetleri de seçilmez.
+// Yönetici sayfası için sayılar ve süs dökümü. Mesaj metinleri sorguya hiç girmez:
+// 1 Ocak kilidi bu sayfada da geçerli. Sahibin anahtarı ve IP özetleri de seçilmez.
+// Yazan adları zaten ağaçta herkese görünüyor; dökümde onlar ve süsün türü, zamanı var.
+
+export type StatOrnament = { kind: number; authorName: string | null; isPublic: boolean; createdAt: string }
 
 export type StatTree = {
   id: string
@@ -15,6 +18,7 @@ export type StatTree = {
   ornaments: number
   publicOrnaments: number
   lastOrnamentAt: string | null
+  hung: StatOrnament[]
 }
 
 export type SiteStats = {
@@ -30,6 +34,7 @@ export type SiteStats = {
 }
 
 export const LIST_LIMIT = 500
+const ORNAMENT_LIMIT = 20000
 const DAYS = 14
 
 const iso = (v: unknown) => new Date(v as string).toISOString()
@@ -96,7 +101,28 @@ export async function siteStats(db: Db, now = new Date()): Promise<SiteStats> {
     ornaments: Number(r.ornaments),
     publicOrnaments: Number(r.public_ornaments),
     lastOrnamentAt: r.last_ornament_at ? iso(r.last_ornament_at) : null,
+    hung: [] as StatOrnament[],
   }))
+
+  // Listedeki ağaçların süsleri, en yeni en üstte.
+  const hung = rowsOf<Record<string, unknown>>(
+    await db.execute(sql`
+      SELECT o.tree_id, o.kind, o.author_name, o.is_public, o.created_at
+      FROM ornaments o
+      WHERE o.tree_id IN (SELECT id FROM trees ORDER BY created_at DESC LIMIT ${LIST_LIMIT})
+      ORDER BY o.created_at DESC
+      LIMIT ${ORNAMENT_LIMIT}
+    `),
+  )
+  const byTree = new Map(list.map((t) => [t.id, t]))
+  for (const r of hung) {
+    byTree.get(String(r.tree_id))?.hung.push({
+      kind: Number(r.kind),
+      authorName: r.author_name === null ? null : String(r.author_name),
+      isPublic: Boolean(r.is_public),
+      createdAt: iso(r.created_at),
+    })
+  }
 
   return {
     trees: Number(totals.trees),

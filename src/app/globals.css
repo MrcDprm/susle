@@ -2592,3 +2592,74 @@ html:has(dialog[open]) {
     display: none;
   }
 }
+
+/* Yönetim: ağacın altında açılan süs listesi */
+.admin-orns {
+  grid-column: 1 / -1;
+  margin-top: 4px;
+}
+
+.admin-orns summary {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--kirmizi-koyu);
+}
+
+.admin-orns ul {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.admin-orns li {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: var(--kar);
+  border: 0;
+}
+
+.admin-orn-icon .orn-icon {
+  display: block;
+  width: 30px;
+  height: 32px;
+}
+
+.admin-orn-who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.admin-orn-who b {
+  overflow-wrap: anywhere;
+}
+
+.admin-orn-who small,
+.admin-orn-when {
+  font-size: 13px;
+  color: var(--koyu-soluk);
+}
+
+.admin-orn-when {
+  text-align: right;
+}
+
+@media (max-width: 700px) {
+  .admin-orns li {
+    grid-template-columns: 34px minmax(0, 1fr);
+  }
+
+  .admin-orn-when {
+    grid-column: 2;
+    text-align: left;
+  }
+}

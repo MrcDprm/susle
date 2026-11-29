@@ -74,13 +74,32 @@ describe('yönetim istatistikleri', () => {
     expect(s.daily.find((d) => d.day === '2026-12-10')).toMatchObject({ trees: 0, ornaments: 1 })
   })
 
-  it('mesaj metinleri, yazan adları ve sahip anahtarı hiçbir alanda yer almaz', async () => {
+  it('süs dökümünde yazan, tür ve zaman var; mesaj metni, IP özeti ve sahip anahtarı yok', async () => {
     const t = await createTree(db, { name: 'Kilit', style: 0, lang: 'tr' }, new Date('2026-12-05T08:00:00Z'))
-    await hangOrnament(db, { treeId: t.id, kind: 0, ipHash: 'ozet', authorName: 'Gizli Yazar', body: 'GIZLI-METIN', isPublic: false }, new Date('2026-12-05T09:00:00Z'))
-    const text = JSON.stringify(await siteStats(db, new Date('2026-12-10T12:00:00Z')))
+    const base = { treeId: t.id, ipHash: 'ozet-degeri' }
+    await hangOrnament(db, { ...base, kind: 7, authorName: 'Elif', body: 'GIZLI-METIN', isPublic: false }, new Date('2026-12-05T09:00:00Z'))
+    await hangOrnament(db, { ...base, kind: 3, authorName: null, body: 'ACIK-METIN', isPublic: true }, new Date('2026-12-06T09:00:00Z'))
+    const stats = await siteStats(db, new Date('2026-12-10T12:00:00Z'))
+    expect(stats.list[0].hung).toEqual([
+      { kind: 3, authorName: null, isPublic: true, createdAt: '2026-12-06T09:00:00.000Z' },
+      { kind: 7, authorName: 'Elif', isPublic: false, createdAt: '2026-12-05T09:00:00.000Z' },
+    ])
+    const text = JSON.stringify(stats)
     expect(text).not.toContain('GIZLI-METIN')
-    expect(text).not.toContain('Gizli Yazar')
-    expect(text).not.toContain('ozet')
-    expect(text).not.toMatch(/owner|hash/i)
+    expect(text).not.toContain('ACIK-METIN')
+    expect(text).not.toContain('ozet-degeri')
+    expect(text).not.toMatch(/owner|hash|body/i)
+  })
+
+  it('süsler kendi ağaçlarının altına dağıtılır', async () => {
+    const a = await createTree(db, { name: 'A', style: 0, lang: 'tr' }, new Date('2026-12-05T08:00:00Z'))
+    const b = await createTree(db, { name: 'B', style: 0, lang: 'tr' }, new Date('2026-12-06T08:00:00Z'))
+    const o = { ipHash: 'h', body: 'x', isPublic: false }
+    await hangOrnament(db, { ...o, treeId: a.id, kind: 1, authorName: 'Ali' }, new Date('2026-12-07T08:00:00Z'))
+    await hangOrnament(db, { ...o, treeId: b.id, kind: 2, authorName: 'Bade' }, new Date('2026-12-07T09:00:00Z'))
+    await hangOrnament(db, { ...o, treeId: b.id, kind: 4, authorName: 'Bade' }, new Date('2026-12-07T10:00:00Z'))
+    const { list } = await siteStats(db, new Date('2026-12-10T12:00:00Z'))
+    const byName = Object.fromEntries(list.map((t) => [t.name, t.hung.map((h) => h.kind)]))
+    expect(byName).toEqual({ A: [1], B: [4, 2] })
   })
 })
