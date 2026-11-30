@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm'
 import { rowsOf, type Db } from './db/client'
+import { DEFAULT_LOOK } from './look'
 
 // Yönetici sayfası için sayılar ve süs dökümü. Mesaj metinleri sorguya hiç girmez:
 // 1 Ocak kilidi bu sayfada da geçerli. Sahibin anahtarı ve IP özetleri de seçilmez.
@@ -18,6 +19,7 @@ export type StatTree = {
   ornaments: number
   publicOrnaments: number
   lastOrnamentAt: string | null
+  shares: number
   hung: StatOrnament[]
 }
 
@@ -26,6 +28,7 @@ export type SiteStats = {
   ornaments: number
   treesWithOrnaments: number
   decorated: number
+  shared: number
   treesLast24h: number
   ornamentsLast24h: number
   // Türkiye saatine göre son 14 gün, eskiden yeniye.
@@ -40,6 +43,8 @@ const DAYS = 14
 const iso = (v: unknown) => new Date(v as string).toISOString()
 
 export async function siteStats(db: Db, now = new Date()): Promise<SiteStats> {
+  // Ağaç açılırken varsayılan görünüm de kaydedildiği için süslenmiş sayılmak için varsayılandan farklı olmalı.
+  const plain = JSON.stringify(DEFAULT_LOOK)
   const since = new Date(now.getTime() - 86400 * 1000).toISOString()
   const totals = rowsOf<Record<string, unknown>>(
     await db.execute(sql`
@@ -47,7 +52,8 @@ export async function siteStats(db: Db, now = new Date()): Promise<SiteStats> {
         (SELECT count(*) FROM trees) AS trees,
         (SELECT count(*) FROM ornaments) AS ornaments,
         (SELECT count(DISTINCT tree_id) FROM ornaments) AS trees_with_ornaments,
-        (SELECT count(*) FROM trees WHERE look::text <> '{}') AS decorated,
+        (SELECT count(*) FROM trees WHERE look::text <> '{}' AND look <> ${plain}::jsonb) AS decorated,
+        (SELECT count(*) FROM trees WHERE shares > 0) AS shared,
         (SELECT count(*) FROM trees WHERE created_at > ${since}) AS trees_last_24h,
         (SELECT count(*) FROM ornaments WHERE created_at > ${since}) AS ornaments_last_24h
     `),
@@ -78,8 +84,8 @@ export async function siteStats(db: Db, now = new Date()): Promise<SiteStats> {
 
   const list = rowsOf<Record<string, unknown>>(
     await db.execute(sql`
-      SELECT t.id, t.name, t.lang, t.created_at, t.accepting,
-        (t.look::text <> '{}') AS decorated,
+      SELECT t.id, t.name, t.lang, t.created_at, t.accepting, t.shares,
+        (t.look::text <> '{}' AND t.look <> ${plain}::jsonb) AS decorated,
         (t.note IS NOT NULL) AS has_note,
         count(o.id) AS ornaments,
         count(o.id) FILTER (WHERE o.is_public) AS public_ornaments,
@@ -101,6 +107,7 @@ export async function siteStats(db: Db, now = new Date()): Promise<SiteStats> {
     ornaments: Number(r.ornaments),
     publicOrnaments: Number(r.public_ornaments),
     lastOrnamentAt: r.last_ornament_at ? iso(r.last_ornament_at) : null,
+    shares: Number(r.shares),
     hung: [] as StatOrnament[],
   }))
 
@@ -129,6 +136,7 @@ export async function siteStats(db: Db, now = new Date()): Promise<SiteStats> {
     ornaments: Number(totals.ornaments),
     treesWithOrnaments: Number(totals.trees_with_ornaments),
     decorated: Number(totals.decorated),
+    shared: Number(totals.shared),
     treesLast24h: Number(totals.trees_last_24h),
     ornamentsLast24h: Number(totals.ornaments_last_24h),
     daily,

@@ -13,6 +13,8 @@ export const trees = pgTable('trees', {
   // Görünüm seçenekleri; okunurken normalizeLook ile doğrulanır.
   look: jsonb('look').notNull().default({}),
   note: text('note'),
+  // Sahibin paylaşım düğmelerine kaç kez bastığı; yönetim sayfasında ağacın paylaşılıp paylaşılmadığını gösterir.
+  shares: integer('shares').notNull().default(0),
 })
 
 export const ornaments = pgTable(

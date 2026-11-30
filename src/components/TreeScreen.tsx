@@ -63,6 +63,9 @@ export function TreeScreen(p: ScreenProps) {
   const [invite, setInvite] = useState(false)
   const [showOpen, setShowOpen] = useState(false)
   const [mine, setMine] = useState<ReadonlySet<string>>(new Set())
+  const [coach, setCoach] = useState(false)
+  const [coachAt, setCoachAt] = useState<{ right: number; bottom: number } | null>(null)
+  const [nudge, setNudge] = useState(false)
   const growth = growthLevel(p.total)
   const upcoming = nextGrowth(p.total)
   const mineKey = `susle-suslerim-${p.tree.id}`
@@ -86,6 +89,57 @@ export function TreeScreen(p: ScreenProps) {
       // Tarayıcı depolamayı kapattıysa işaretler görünmez, başka bir şey bozulmaz.
     }
   }, [mineKey, p.owner, p.tree.id, p.total])
+
+  // Sahip boş ağacına döndüğünde günde bir kez linki göndermesi hatırlatılır. Ağaç yeni açıldıysa
+  // tanıtım zaten paylaşımı anlattığı için o oturumda gösterilmez.
+  useEffect(() => {
+    if (!p.owner || !p.ownerUrl || p.revealed || p.total > 0) return
+    const key = `susle-bos-${p.tree.id}`
+    const today = new Date().toISOString().slice(0, 10)
+    try {
+      // Tanıtım bitince adres değişip sayfa yenilenir; aynı oturumda hatırlatma çıkmasın.
+      if (p.welcome) sessionStorage.setItem(`susle-yeni-${p.tree.id}`, '1')
+      if (sessionStorage.getItem(`susle-yeni-${p.tree.id}`)) return
+      if (localStorage.getItem(key) === today) return
+    } catch {
+      return
+    }
+    // Gün, hatırlatma gerçekten ekrana geldiğinde kaydedilir; efekt yeniden çalışırsa atlanmaz.
+    const timer = setTimeout(() => {
+      setNudge(true)
+      try {
+        localStorage.setItem(key, today)
+      } catch {
+        // Depolama kapalıysa hatırlatma bir sonraki açılışta yine çıkabilir.
+      }
+    }, 1500)
+    return () => clearTimeout(timer)
+  }, [p.owner, p.ownerUrl, p.revealed, p.total, p.welcome, p.tree.id])
+
+  // İpucu balonunun oku Paylaş düğmesinin ortasını göstersin; ekran boyu değişince yeniden hesaplanır.
+  useEffect(() => {
+    if (!coach) return
+    const place = () => {
+      const btn = stage.current?.querySelector('.is-coached')?.getBoundingClientRect()
+      if (!btn) return
+      // Kaydırma çubuğu hariç genişlik: fixed konum ona göre hesaplanır.
+      const view = document.documentElement
+      const right = Math.max(12, view.clientWidth - (btn.left + btn.width / 2) - 47)
+      setCoachAt({ right, bottom: view.clientHeight - btn.top + 16 })
+    }
+    place()
+    window.addEventListener('resize', place)
+    return () => window.removeEventListener('resize', place)
+  }, [coach])
+
+  const closeCoach = () => {
+    setCoach(false)
+    try {
+      localStorage.setItem(`susle-ipucu-${p.tree.id}`, '1')
+    } catch {
+      // Depolama kapalıysa ipucu bir sonraki açılışta yeniden görünebilir.
+    }
+  }
 
   // Canlı güncelleme: sayfa açıkken 20 saniyede bir süs sayısına bakılır, yeni süs gelince
   // ağaç yenilenir, yeni süs dalına iner ve üstte kısa bir bildirim çıkar.
@@ -250,8 +304,11 @@ export function TreeScreen(p: ScreenProps) {
             {p.owner && p.ownerUrl && (
               <button
                 type="button"
-                className={canHang || (p.revealed && p.messages.length > 0) ? 'btn-round' : 'btn btn-hang'}
-                onClick={() => setOwnerOpen(true)}
+                className={`${canHang || (p.revealed && p.messages.length > 0) ? 'btn-round' : 'btn btn-hang'} ${coach ? 'is-coached' : ''}`}
+                onClick={() => {
+                  if (coach) closeCoach()
+                  setOwnerOpen(true)
+                }}
               >
                 {t.owner.open}
               </button>
@@ -264,6 +321,18 @@ export function TreeScreen(p: ScreenProps) {
             </Link>
           )}
         </div>
+
+        {coach && (
+          <div className="coach" role="dialog" aria-modal="true" aria-label={t.coach.title} onClick={closeCoach}>
+            <div className="coach-bubble" style={coachAt ?? undefined} onClick={(e) => e.stopPropagation()}>
+              <h2>{t.coach.title}</h2>
+              <p>{t.coach.body}</p>
+              <button type="button" className="btn-small btn-accent" onClick={closeCoach}>
+                {t.coach.ok}
+              </button>
+            </div>
+          </div>
+        )}
       </section>
 
       {flash && (
@@ -320,9 +389,29 @@ export function TreeScreen(p: ScreenProps) {
             revealAt={p.tree.revealAt}
             onDone={() => {
               setWelcomeOpen(false)
+              try {
+                if (!localStorage.getItem(`susle-ipucu-${p.tree.id}`)) setCoach(true)
+              } catch {
+                setCoach(true)
+              }
               router.replace(localePath(p.lang, `/a/${p.tree.id}`), { scroll: false })
             }}
           />
+        </Dialog>
+      )}
+
+      {p.owner && p.ownerUrl && (
+        <Dialog open={nudge} onClose={() => setNudge(false)} label={t.nudge.title}>
+          <div className="nudge">
+            <h2 className="patch-title">{t.nudge.title}</h2>
+            <p className="welcome-lead">{t.nudge.body}</p>
+            <ShareTools lang={p.lang} treeId={p.tree.id} shareUrl={p.shareUrl} story={false} big track />
+            <div className="actions">
+              <button type="button" className="btn-small" onClick={() => setNudge(false)}>
+                {t.nudge.later}
+              </button>
+            </div>
+          </div>
         </Dialog>
       )}
 

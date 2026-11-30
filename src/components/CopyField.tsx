@@ -40,7 +40,8 @@ export function CopyField({ label, hint, value, copyLabel, copiedLabel, onCopied
   return (
     <div className="copy-field">
       <span className="field-label">{label}</span>
-      <div className="copy-box">
+      {/* Pano izni yokken link seçilip elle kopyalanırsa bu da kopyalama sayılır. */}
+      <div className="copy-box" onCopy={() => onCopied?.()}>
         <span ref={text} className="copy-value" onClick={selectText}>
           {value.replace(/^https?:\/\//, '')}
         </span>

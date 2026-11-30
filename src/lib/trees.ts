@@ -178,6 +178,11 @@ export async function getPublicMessage(
   return rows[0] ?? null
 }
 
+// Sahip bir paylaşım düğmesine bastıkça sayılır. Üst sınır sayacın şişirilmesini anlamsız kılar.
+export async function addShare(db: Db, treeId: string): Promise<void> {
+  await db.execute(sql`UPDATE trees SET shares = LEAST(shares + 1, 100000) WHERE id = ${treeId}`)
+}
+
 export async function renameTree(db: Db, treeId: string, name: string): Promise<void> {
   await db.update(trees).set({ name }).where(eq(trees.id, treeId))
 }

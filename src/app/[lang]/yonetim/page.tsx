@@ -37,6 +37,7 @@ export default async function AdminPage({ params }: { params: Promise<{ lang: st
     ['Süs', stats.ornaments],
     ['Süs asılmış ağaç', stats.treesWithOrnaments],
     ['Süslenmiş ağaç', stats.decorated],
+    ['Paylaşılmış ağaç', stats.shared],
     ['Son 24 saatte ağaç', stats.treesLast24h],
     ['Son 24 saatte süs', stats.ornamentsLast24h],
   ]
@@ -82,7 +83,7 @@ export default async function AdminPage({ params }: { params: Promise<{ lang: st
       <section aria-labelledby="agaclar">
         <h2 id="agaclar">Ağaçlar</h2>
         <p className="admin-legend">
-          Yeniden eskiye. Senin işaretli olanlar bu tarayıcıda sahibi olduğun ağaçlar. Süslerin listesinde mesaj metinleri yok.
+          Yeniden eskiye. Senin işaretli olanlar bu tarayıcıda sahibi olduğun ağaçlar. Süslerin listesinde mesaj metinleri yok. Paylaşım sayısı sahibin paylaşım düğmelerine basmasını sayar ve 1 Aralık'tan beri tutuluyor; daha eski ağaçlar paylaşılmadı görünebilir.
           {stats.list.length === LIST_LIMIT && ` Yalnızca son ${LIST_LIMIT} ağaç gösteriliyor.`}
         </p>
         <ul className="admin-list">
@@ -97,6 +98,7 @@ export default async function AdminPage({ params }: { params: Promise<{ lang: st
                 {t.decorated && <span className="admin-tag">süslendi</span>}
                 {t.hasNote && <span className="admin-tag">not var</span>}
                 {!t.accepting && <span className="admin-tag off">süse kapalı</span>}
+                {t.shares > 0 ? <span className="admin-tag">{t.shares} paylaşım</span> : <span className="admin-tag off">paylaşılmadı</span>}
               </span>
               <span className="admin-count">
                 <b>{t.ornaments}</b> süs

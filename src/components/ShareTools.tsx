@@ -1,49 +1,77 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { recordShareAction } from '@/app/actions'
 import { dict, type Lang } from '@/lib/i18n'
 import { CopyField } from './CopyField'
 import { OpenInBrowser, useInApp } from './OpenInBrowser'
 
 // Paylaşım linki, telefonun paylaş menüsü, WhatsApp, X ve Instagram hikayesi bir arada.
-export function ShareTools({ lang, treeId, shareUrl, story = true }: { lang: Lang; treeId: string; shareUrl: string; story?: boolean }) {
+// track: ağacın sahibi paylaştıkça sayılır. onShared: herhangi bir yolla paylaşınca çağrılır.
+// big: WhatsApp en önde ve büyük; ağaç açılınca gelen tanıtımda ve boş ağaç hatırlatmasında.
+export function ShareTools({ lang, treeId, shareUrl, story = true, track = false, big = false, onShared }: {
+  lang: Lang
+  treeId: string
+  shareUrl: string
+  story?: boolean
+  track?: boolean
+  big?: boolean
+  onShared?: () => void
+}) {
   const t = dict(lang)
   const shareText = t.owner.shareText(shareUrl)
   const [canShare, setCanShare] = useState(false)
   useEffect(() => setCanShare(typeof navigator.share === 'function'), [])
 
+  const shared = () => {
+    onShared?.()
+    if (track) void recordShareAction(treeId).catch(() => {})
+  }
+
   const nativeShare = async () => {
     try {
       await navigator.share({ text: t.owner.shareText(''), url: shareUrl })
+      shared()
     } catch {
       // Kullanıcı menüyü kapattıysa bir şey yapmaya gerek yok.
     }
   }
 
+  const whatsapp = (
+    <a
+      className={big ? 'btn btn-whatsapp' : 'btn-small'}
+      href={`https://wa.me/?text=${encodeURIComponent(shareText)}`}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={shared}
+    >
+      {big ? t.owner.whatsappBig : t.owner.whatsapp}
+    </a>
+  )
+
   return (
-    <div className="share-tools">
-      <CopyField label={t.create.shareLabel} value={shareUrl} copyLabel={t.owner.copyLink} copiedLabel={t.owner.copied} />
+    <div className={`share-tools ${big ? 'is-big' : ''}`}>
+      {big && whatsapp}
+      <CopyField label={t.create.shareLabel} value={shareUrl} copyLabel={t.owner.copyLink} copiedLabel={t.owner.copied} onCopied={shared} />
       <div className="share-row">
         {canShare && (
           <button type="button" className="btn-small btn-accent" onClick={nativeShare}>
             {t.owner.shareMenu}
           </button>
         )}
-        <a className="btn-small" href={`https://wa.me/?text=${encodeURIComponent(shareText)}`} target="_blank" rel="noopener noreferrer">
-          {t.owner.whatsapp}
-        </a>
-        <a className="btn-small" href={`https://x.com/intent/post?text=${encodeURIComponent(shareText)}`} target="_blank" rel="noopener noreferrer">
+        {!big && whatsapp}
+        <a className="btn-small" href={`https://x.com/intent/post?text=${encodeURIComponent(shareText)}`} target="_blank" rel="noopener noreferrer" onClick={shared}>
           {t.owner.x}
         </a>
       </div>
-      {story && <StoryShare lang={lang} treeId={treeId} />}
+      {story && <StoryShare lang={lang} treeId={treeId} onShared={shared} />}
     </div>
   )
 }
 
 // Telefonda paylaşım menüsü dosyayla açılır; Instagram oradan seçilir. Görsel önceden indirilir,
 // çünkü tarayıcı paylaşımı yalnızca dokunuşun hemen ardından izin veriyor.
-function StoryShare({ lang, treeId }: { lang: Lang; treeId: string }) {
+function StoryShare({ lang, treeId, onShared }: { lang: Lang; treeId: string; onShared: () => void }) {
   const t = dict(lang)
   const [file, setFile] = useState<File | null>(null)
   const [url, setUrl] = useState<string | null>(null)
@@ -72,6 +100,7 @@ function StoryShare({ lang, treeId }: { lang: Lang; treeId: string }) {
     if (!file) return
     try {
       await navigator.share({ files: [file] })
+      onShared()
     } catch {
       // Kullanıcı paylaşımı kapattıysa bir şey yapmaya gerek yok.
     }
@@ -89,7 +118,7 @@ function StoryShare({ lang, treeId }: { lang: Lang; treeId: string }) {
           </button>
         ) : null}
         {url && (
-          <a className="btn-small" href={url} download="susle-hikaye.png">
+          <a className="btn-small" href={url} download="susle-hikaye.png" onClick={onShared}>
             {t.owner.storyDownload}
           </a>
         )}
