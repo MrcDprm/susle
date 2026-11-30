@@ -156,7 +156,7 @@ function Bridge() {
 }
 
 const FAR_CITY: [number, number, number][] = [
-  [470, 30, 70], [498, 40, 52], [534, 26, 92], [558, 40, 62], [612, 30, 80], [640, 44, 54], [682, 28, 96],
+  [470, 30, 70], [498, 40, 52], [534, 26, 70], [558, 40, 62], [612, 30, 80], [640, 44, 54], [682, 28, 84],
   [708, 40, 64], [746, 30, 76], [774, 30, 58],
 ]
 
@@ -196,7 +196,7 @@ function CityFar() {
         </g>
       ))}
       {/* Saat kulesi, kadranı on ikiyi gösterir. */}
-      <g transform={`translate(596 ${DECK + 2}) scale(0.82)`}>
+      <g transform={`translate(596 ${DECK + 2}) scale(0.58)`}>
         <rect x={-14} y={-118} width={28} height={118} fill="#323F74" />
         <path d="M-17 -118 L0 -146 L17 -118 Z" fill="#323F74" />
         <path d="M-17 -118 L0 -146 L17 -118 L13 -118 L0 -140 L-13 -118 Z" fill={SNOW} />
@@ -257,9 +257,9 @@ function MountainFar() {
   }
   return (
     <g>
-      <Mountains peaks={[[70, 84, 140], [250, 38, 190], [470, 60, 170], [680, 30, 200]]} tone="#33457A" shade="#2A3A6A" cap="#DDE6F5" />
+      <Mountains peaks={[[70, 84, 140], [250, 46, 190], [470, 60, 170], [680, 44, 200]]} tone="#33457A" shade="#2A3A6A" cap="#DDE6F5" />
       {/* Kaya damarları */}
-      <path d="M250 38 L232 92 M250 38 L268 104 M680 30 L700 96 M680 30 L656 84 M470 60 L486 120" stroke="#25345F" strokeWidth={2} opacity={0.6} />
+      <path d="M250 46 L232 98 M250 46 L268 108 M680 44 L700 104 M680 44 L656 92 M470 60 L486 120" stroke="#25345F" strokeWidth={2} opacity={0.6} />
       <Mountains peaks={[[160, 110, 120], [390, 100, 140], [600, 114, 120]]} tone="#2A3B6A" shade="#22325C" cap="#B7C6E2" />
       <path d="M470 150 L770 54" stroke="#1B2238" strokeWidth={0.8} />
       {[0.18, 0.55, 0.9].map((t) => (
@@ -618,7 +618,22 @@ function Bollard({ x, y }: { x: number; y: number }) {
   )
 }
 
-function Village() {
+// Her sahne iki parça: arkadakiler tepenin üstündeki evler ve ağaçlar, öndekiler ortadaki kar
+// tepesinin önünde duran çit, fener, bank gibi nesneler. Öndekiler kar çizildikten sonra çizilir,
+// yoksa kar onların alt yarısını örter.
+type Part = { front?: boolean }
+
+function Village({ front }: Part) {
+  if (front) {
+    return (
+      <g>
+        <Fence x={250} y={70} n={10} />
+        <Snowman x={352} y={76} s={1.1} />
+        <Lamp x={448} y={70} s={1.05} />
+        <Fence x={540} y={70} n={9} />
+      </g>
+    )
+  }
   return (
     <g>
       <Pine x={60} y={42} s={0.9} />
@@ -627,12 +642,8 @@ function Village() {
       <Cottage x={240} y={44} s={0.85} flip />
       <Pine x={296} y={44} s={1.15} />
       <Cottage x={338} y={46} s={1.05} />
-      <Fence x={250} y={70} n={10} />
-      <Snowman x={352} y={76} s={1.1} />
       <Cottage x={474} y={44} s={1} flip />
       <Pine x={508} y={42} s={1.2} />
-      <Lamp x={448} y={70} s={1.05} />
-      <Fence x={540} y={70} n={9} />
       <Cottage x={600} y={42} s={0.9} />
       <Pine x={650} y={40} s={1} />
       <Cottage x={700} y={40} s={0.85} flip />
@@ -641,7 +652,15 @@ function Village() {
   )
 }
 
-function Forest() {
+function Forest({ front }: Part) {
+  if (front) {
+    return (
+      <g>
+        <FallenLog x={344} y={78} />
+        <Deer x={462} y={72} s={1} flip />
+      </g>
+    )
+  }
   return (
     <g>
       {[30, 70, 110, 150, 200, 250, 560, 600, 640, 690, 740, 780].map((x, i) => (
@@ -651,39 +670,53 @@ function Forest() {
       <LogCabin x={650} y={46} s={0.95} flip />
       <Pine x={300} y={48} s={1.7} tone="#18342A" />
       <Pine x={324} y={46} s={1.2} />
-      <FallenLog x={344} y={78} />
-      <Deer x={462} y={72} s={1} flip />
       <Pine x={494} y={48} s={1.6} tone="#18342A" />
       <Pine x={520} y={46} s={1.25} />
     </g>
   )
 }
 
-function City() {
+function City({ front }: Part) {
+  if (front) {
+    return (
+      <g>
+        <Lamp x={312} y={72} s={1.15} />
+        <Bench x={470} y={76} s={1.05} />
+        <Lamp x={492} y={72} s={1.15} />
+        <path d="M312 46 Q402 60 492 46" stroke="#2A2235" strokeWidth={0.5} fill="none" />
+        {Array.from({ length: 15 }, (_, i) => {
+          const t = (i + 0.5) / 15
+          const x = 312 + t * 180
+          const y = 46 + 4 * 14 * t * (1 - t)
+          return <circle key={i} cx={x} cy={y + 1} r={1.2} fill={['#FF5A5A', '#FFE066', '#6BE38B', '#5AB4FF'][i % 4]} className={`bulb b${i % 3}`} />
+        })}
+        <Lamp x={700} y={70} />
+        <Lamp x={100} y={70} />
+      </g>
+    )
+  }
   return (
     <g>
       <Kiosk x={150} y={50} />
       <LitPine x={230} y={52} s={1.1} />
-      <Lamp x={312} y={72} s={1.15} />
       <LitPine x={336} y={54} s={1.25} />
-      <Bench x={470} y={76} s={1.05} />
-      <Lamp x={492} y={72} s={1.15} />
-      <path d="M312 46 Q402 60 492 46" stroke="#2A2235" strokeWidth={0.5} fill="none" />
-      {Array.from({ length: 15 }, (_, i) => {
-        const t = (i + 0.5) / 15
-        const x = 312 + t * 180
-        const y = 46 + 4 * 14 * t * (1 - t)
-        return <circle key={i} cx={x} cy={y + 1} r={1.2} fill={['#FF5A5A', '#FFE066', '#6BE38B', '#5AB4FF'][i % 4]} className={`bulb b${i % 3}`} />
-      })}
       <Kiosk x={630} y={50} s={0.95} />
       <LitPine x={560} y={52} s={1.05} />
-      <Lamp x={700} y={70} />
-      <Lamp x={100} y={70} />
     </g>
   )
 }
 
-function Lake() {
+function Lake({ front }: Part) {
+  if (front) {
+    return (
+      <g>
+        <Reeds x={322} y={58} s={1.1} />
+        <Bench x={350} y={74} />
+        <Pier x={440} y={62} />
+        <Reeds x={488} y={60} />
+      </g>
+    )
+  }
   return (
     <g>
       <Pine x={40} y={42} s={1} />
@@ -691,10 +724,6 @@ function Lake() {
       <Pine x={170} y={42} s={1.15} />
       <Pine x={240} y={44} s={0.95} />
       <Pine x={300} y={46} s={1.35} />
-      <Reeds x={322} y={58} s={1.1} />
-      <Bench x={350} y={74} />
-      <Pier x={440} y={62} />
-      <Reeds x={488} y={60} />
       <Pine x={506} y={46} s={1.3} />
       <Pine x={570} y={42} s={1} />
       <Cottage x={640} y={42} s={0.9} flip />
@@ -704,7 +733,14 @@ function Lake() {
   )
 }
 
-function MountainNear() {
+function MountainNear({ front }: Part) {
+  if (front) {
+    return (
+      <g>
+        <Sled x={468} y={74} s={1.1} />
+      </g>
+    )
+  }
   return (
     <g>
       <Pine x={40} y={42} s={1.1} />
@@ -713,7 +749,6 @@ function MountainNear() {
       <Pine x={240} y={42} s={1} />
       <Pine x={290} y={46} s={1.4} />
       <Chalet x={340} y={48} s={1.1} />
-      <Sled x={468} y={74} s={1.1} />
       <Pine x={498} y={46} s={1.45} />
       <Pine x={560} y={42} s={1.1} />
       <Chalet x={640} y={44} s={0.85} />
@@ -723,17 +758,23 @@ function MountainNear() {
   )
 }
 
-function Coast() {
+function Coast({ front }: Part) {
+  if (front) {
+    return (
+      <g>
+        <Bollard x={260} y={60} />
+        <Lamp x={448} y={70} s={1.05} />
+        <Boat x={478} y={74} s={1.05} />
+        <Bollard x={520} y={60} />
+      </g>
+    )
+  }
   return (
     <g>
       <Cottage x={90} y={42} s={0.85} />
       <Cottage x={140} y={44} s={0.8} flip />
       <Pine x={200} y={42} s={1} />
-      <Bollard x={260} y={60} />
       <Cottage x={322} y={46} s={1.05} />
-      <Lamp x={448} y={70} s={1.05} />
-      <Boat x={478} y={74} s={1.05} />
-      <Bollard x={520} y={60} />
       <Pine x={560} y={42} s={1.1} />
       <Cottage x={630} y={42} s={0.9} flip />
       <Cottage x={690} y={44} s={0.8} />
@@ -742,7 +783,10 @@ function Coast() {
   )
 }
 
+const NEAR = [Village, Forest, City, Lake, MountainNear, Coast]
+
 export function Ground({ scene = 0, className = '' }: { scene?: number; className?: string }) {
+  const Near = NEAR[scene] ?? Village
   return (
     <svg className={`ground ${className}`} viewBox="0 0 800 110" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
       <defs>
@@ -752,9 +796,10 @@ export function Ground({ scene = 0, className = '' }: { scene?: number; classNam
       </defs>
       <path d="M0 46 Q90 22 190 40 T400 38 T610 36 T800 42 L800 110 L0 110 Z" fill="#B9C8E0" />
       <path d="M0 52 Q120 40 250 50 T520 46 T800 50 L800 110 L0 110 Z" fill={SNOW_SHADE} opacity={0.5} />
-      {scene === 1 ? <Forest /> : scene === 2 ? <City /> : scene === 3 ? <Lake /> : scene === 4 ? <MountainNear /> : scene === 5 ? <Coast /> : <Village />}
+      <Near />
       <path d="M0 70 Q110 52 260 64 T530 60 T800 66 L800 110 L0 110 Z" fill="#DCE6F3" />
       <path d="M140 66 q20 -3 40 0 M600 64 q24 -4 48 0" stroke="#FFFFFF" strokeWidth={1} opacity={0.7} fill="none" />
+      <Near front />
       <path d="M0 88 Q150 74 400 82 T800 84 L800 110 L0 110 Z" fill={SNOW} />
       <g className="cat">
         <path d="M0 -6 C2 -9 9 -9 11 -6 L12 -10 L13.5 -6 C14.5 -5 14.5 -2 13 -1 L1 -1 C-1 -1 -3 -3 -5 -6 C-3 -5 -1 -5 0 -6 Z" fill="#2A2235" />
