@@ -14,6 +14,8 @@
   --kirmizi-koyu: #a81c2e;
   --altin: #f2c14e;
   --ground-h: max(26svh, 170px);
+  /* Zeminin gerçek boyu: geniş ekranda çizim kırpılmasın diye genişlikle de büyür. */
+  --ground-box: max(var(--ground-h), 13.75vw);
   --font: var(--font-rubik), 'Segoe UI', system-ui, sans-serif;
 }
 
@@ -331,13 +333,15 @@ h2 {
   max-height: 560px;
 }
 
+/* Yakın manzara 800x110 birim. Geniş ve kısa ekranda çizim genişliğe göre büyüyünce üstü
+   kırpılmasın diye boyu en az genişliğin 110/800'ü kadardır. */
 .ground {
   position: absolute;
   left: 0;
   bottom: 0;
   z-index: 1;
   width: 100%;
-  height: var(--ground-h);
+  height: var(--ground-box);
 }
 
 .bar {
@@ -1524,10 +1528,11 @@ html:has(dialog[open]) {
 .backdrop {
   position: absolute;
   left: 0;
-  bottom: calc(var(--ground-h) * 0.55);
+  bottom: calc(var(--ground-box) * 0.55);
   z-index: 1;
   width: 100%;
-  height: clamp(150px, 44vw, 320px);
+  /* En az genişliğin beşte biri: geniş ekranda üstten en fazla 40 birim kırpılır, çizimler bunun altında. */
+  height: max(clamp(150px, 44vw, 320px), 20vw);
   pointer-events: none;
 }
 
