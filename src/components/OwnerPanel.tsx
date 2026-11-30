@@ -49,7 +49,7 @@ export function OwnerPanel({ lang, treeId, name, accepting, revealed, shareUrl, 
         {t.owner.title}
       </h2>
 
-      <ShareTools lang={lang} treeId={treeId} shareUrl={shareUrl} />
+      <ShareTools lang={lang} treeId={treeId} shareUrl={shareUrl} track />
       {!revealed && <Reminder lang={lang} treeId={treeId} treeName={name} revealAt={revealAt} shareUrl={shareUrl} ownerUrl={ownerUrl} />}
 
       {!revealed && (

@@ -76,6 +76,11 @@ export async function customizeTreeAction(treeId: unknown, input: unknown): Prom
   return asOwner(treeId, (db, id) => repo.updateLook(db, id, parsed.data))
 }
 
+// Sahibin paylaşım düğmesine basması sayılır; yalnızca ağacın sahibi sayabilir.
+export async function recordShareAction(treeId: unknown): Promise<OwnerResult> {
+  return asOwner(treeId, (db, id) => repo.addShare(db, id))
+}
+
 export async function renameTreeAction(treeId: unknown, name: unknown): Promise<OwnerResult> {
   const parsed = createTreeSchema.shape.name.safeParse(name)
   if (!parsed.success) return { ok: false, error: 'invalid' }

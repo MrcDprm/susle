@@ -4,7 +4,7 @@ import type { Db } from '@/lib/db/client'
 import { openLocalDb } from '@/lib/db/local'
 import { sha256 } from '@/lib/ids'
 import { siteStats } from '@/lib/stats'
-import { createTree, hangOrnament, updateLook } from '@/lib/trees'
+import { addShare, createTree, hangOrnament, updateLook } from '@/lib/trees'
 import { DEFAULT_LOOK } from '@/lib/look'
 
 const KEY = 'deneme-anahtari-en-az-yirmi-dort-karakter'
@@ -89,6 +89,24 @@ describe('yönetim istatistikleri', () => {
     expect(text).not.toContain('ACIK-METIN')
     expect(text).not.toContain('ozet-degeri')
     expect(text).not.toMatch(/owner|hash|body/i)
+  })
+
+  it('varsayılan görünümle açılan ağaç süslenmiş sayılmaz', async () => {
+    await createTree(db, { name: 'Sade', style: 0, lang: 'tr', look: DEFAULT_LOOK }, new Date('2026-12-05T08:00:00Z'))
+    await createTree(db, { name: 'Süslü', style: 0, lang: 'tr', look: { ...DEFAULT_LOOK, sky: 2 } }, new Date('2026-12-05T09:00:00Z'))
+    const s = await siteStats(db, new Date('2026-12-10T12:00:00Z'))
+    expect(s.decorated).toBe(1)
+    expect(Object.fromEntries(s.list.map((t) => [t.name, t.decorated]))).toEqual({ Sade: false, Süslü: true })
+  })
+
+  it('paylaşım sayacı artar, paylaşılmış ağaçlar ayrıca sayılır', async () => {
+    const a = await createTree(db, { name: 'Paylaşılan', style: 0, lang: 'tr' }, new Date('2026-12-05T08:00:00Z'))
+    await createTree(db, { name: 'Bekleyen', style: 0, lang: 'tr' }, new Date('2026-12-06T08:00:00Z'))
+    await addShare(db, a.id)
+    await addShare(db, a.id)
+    const s = await siteStats(db, new Date('2026-12-10T12:00:00Z'))
+    expect(s.shared).toBe(1)
+    expect(Object.fromEntries(s.list.map((t) => [t.name, t.shares]))).toEqual({ Paylaşılan: 2, Bekleyen: 0 })
   })
 
   it('süsler kendi ağaçlarının altına dağıtılır', async () => {
