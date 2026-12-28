@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import type { Lang } from '@/lib/i18n'
 import { isPlaying, startMusic, stopMusic } from '@/lib/music'
+import { readStored, writeStored } from '@/lib/storage'
 
 const KEY = 'susle-ses'
 
@@ -13,7 +14,7 @@ export function SoundToggle({ lang }: { lang: Lang }) {
 
   useEffect(() => {
     setOn(isPlaying())
-    if (localStorage.getItem(KEY) === 'off') return
+    if (readStored(KEY) === 'off') return
     const first = (e: PointerEvent) => {
       if ((e.target as Element | null)?.closest('.sound-toggle')) return
       void startMusic().then(() => setOn(true))
@@ -25,10 +26,10 @@ export function SoundToggle({ lang }: { lang: Lang }) {
   const toggle = () => {
     if (on) {
       stopMusic()
-      localStorage.setItem(KEY, 'off')
+      writeStored(KEY, 'off')
       setOn(false)
     } else {
-      localStorage.setItem(KEY, 'on')
+      writeStored(KEY, 'on')
       void startMusic().then(() => setOn(true))
     }
   }
