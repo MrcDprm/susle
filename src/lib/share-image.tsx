@@ -113,7 +113,7 @@ export async function treeStoryImage(tree: Tree, kinds: number[], total: number,
         <div style={{ position: 'absolute', top: 230, left: 80, right: 80, display: 'flex', flexDirection: 'column', alignItems: 'center', color: C.yazi }}>
           <div style={{ fontSize: 84, fontWeight: 700, lineHeight: 1.08, textAlign: 'center', wordBreak: 'break-word' }}>{tree.name}</div>
           <div style={{ fontSize: 42, fontWeight: 500, lineHeight: 1.3, textAlign: 'center', marginTop: 22, paddingLeft: 30, paddingRight: 30 }}>
-            {revealed ? t.story.revealed(total, revealYear(tree.revealAt)) : t.story.invite}
+            {!revealed ? t.story.invite : total === 0 ? t.story.revealedEmpty(revealYear(tree.revealAt)) : t.story.revealed(total, revealYear(tree.revealAt))}
           </div>
           {!revealed && <div style={{ fontSize: 36, fontWeight: 500, color: C.altin, marginTop: 14 }}>{t.story.count(total)}</div>}
           {left && <div style={{ fontSize: 32, fontWeight: 700, color: C.yazi, marginTop: 18, padding: '10px 28px', borderRadius: 40, background: 'rgba(255,255,255,0.14)' }}>{t.story.daysLeft(left.days)}</div>}

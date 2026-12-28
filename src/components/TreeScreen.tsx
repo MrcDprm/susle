@@ -8,6 +8,7 @@ import { dict, localePath, type Lang } from '@/lib/i18n'
 import { openInBrowserUrl } from '@/lib/inapp'
 import { growthLevel, nextGrowth, type Look } from '@/lib/look'
 import { chime, setSong } from '@/lib/music'
+import { readStored, writeStored } from '@/lib/storage'
 import type { OrnamentView } from '@/lib/trees'
 import { OrnamentIcon } from './Art'
 import { Countdown } from './Countdown'
@@ -57,6 +58,7 @@ export function TreeScreen(p: ScreenProps) {
   const [welcomeOpen, setWelcomeOpen] = useState(p.welcome)
   const inApp = useInApp()
   const [celebrate, setCelebrate] = useState(false)
+  const celebrated = useRef(false)
   const known = useRef(p.total)
   known.current = Math.max(known.current, p.total)
   const [customizeOpen, setCustomizeOpen] = useState(false)
@@ -171,8 +173,10 @@ export function TreeScreen(p: ScreenProps) {
     if (!p.revealed) return
     const since = p.nowMs - new Date(p.tree.revealAt).getTime()
     const key = `susle-kutlama-${p.tree.id}`
-    if (since < 3 * 86400000 && !localStorage.getItem(key)) {
-      localStorage.setItem(key, '1')
+    // Depolama kapalıysa kayıt tutulamaz; ref aynı ziyarette kutlamanın tekrarlanmasını önler.
+    if (since < 3 * 86400000 && !celebrated.current && !readStored(key)) {
+      celebrated.current = true
+      writeStored(key, '1')
       setCelebrate(true)
       const bursts = [0, 400, 900, 1500]
       bursts.forEach((ms, i) =>
@@ -189,6 +193,9 @@ export function TreeScreen(p: ScreenProps) {
 
   const name = (o: OrnamentView) => o.authorName ?? t.card.anonymous
   const canHang = !p.revealed && p.tree.accepting && !p.full
+  // Okunacak mesaj yoksa kutlama okumaya çağırmaz: ağaç boş olabilir ya da mesajların hepsi gizlidir.
+  const celebrateText =
+    p.messages.length > 0 ? (p.owner ? t.celebrate.owner : t.celebrate.visitor) : p.total === 0 ? t.celebrate.empty : t.celebrate.allPrivate
   const pagePath = (n: number) => `${localePath(p.lang, `/a/${p.tree.id}`)}${n > 0 ? `?dal=${n + 1}` : ''}`
   const current = selected !== null ? p.ornaments[selected] : null
 
@@ -236,11 +243,11 @@ export function TreeScreen(p: ScreenProps) {
         <div className="tree-head">
           <h1>{p.tree.name}</h1>
           {p.tree.note && <p className="tree-note">{p.tree.note}</p>}
-          <p className="count">{t.tree.count(p.total)}</p>
+          {!(p.revealed && p.total === 0) && <p className="count">{t.tree.count(p.total)}</p>}
           {!p.revealed && <p className="growth-hint">{upcoming ? t.growth.next(upcoming.left, upcoming.level) : t.growth.max}</p>}
           {p.revealed ? (
             <p className="revealed-note">
-              {t.tree.revealed(p.tree.year)} {p.total > 0 && t.tree.tapHint}
+              {p.total > 0 ? `${t.tree.revealed(p.tree.year)} ${t.tree.tapHint}` : t.tree.revealedEmpty(p.tree.year)}
             </p>
           ) : (
             <>
@@ -359,7 +366,7 @@ export function TreeScreen(p: ScreenProps) {
       )}
 
       <Dialog open={hangOpen} onClose={() => setHangOpen(false)} label={t.hang.title}>
-        <HangForm lang={p.lang} treeId={p.tree.id} siteKey={p.turnstileSiteKey} onDone={onHung} onCancel={() => setHangOpen(false)} />
+        <HangForm lang={p.lang} treeId={p.tree.id} siteKey={p.turnstileSiteKey} revealed={p.revealed} onDone={onHung} onCancel={() => setHangOpen(false)} />
       </Dialog>
 
       {p.owner && p.ownerUrl && (
@@ -401,7 +408,7 @@ export function TreeScreen(p: ScreenProps) {
       )}
 
       {p.owner && p.ownerUrl && (
-        <Dialog open={nudge} onClose={() => setNudge(false)} label={t.nudge.title}>
+        <Dialog open={nudge && !p.revealed} onClose={() => setNudge(false)} label={t.nudge.title}>
           <div className="nudge">
             <h2 className="patch-title">{t.nudge.title}</h2>
             <p className="welcome-lead">{t.nudge.body}</p>
@@ -462,7 +469,7 @@ export function TreeScreen(p: ScreenProps) {
       <Dialog open={celebrate} onClose={() => setCelebrate(false)} label={t.celebrate.title(p.tree.year)} className="celebrate">
         <div className="celebrate-body">
           <h2>{t.celebrate.title(p.tree.year)}</h2>
-          <p>{p.owner ? t.celebrate.owner : t.celebrate.visitor}</p>
+          <p>{celebrateText}</p>
           <button
             type="button"
             className="btn"
@@ -471,7 +478,7 @@ export function TreeScreen(p: ScreenProps) {
               if (p.messages.length > 0) setShowOpen(true)
             }}
           >
-            {t.celebrate.go}
+            {p.messages.length > 0 ? t.celebrate.go : t.card.close}
           </button>
         </div>
       </Dialog>
