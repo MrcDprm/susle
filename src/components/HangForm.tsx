@@ -1,5 +1,6 @@
 'use client'
 
+import { useRouter } from 'next/navigation'
 import { useState, useTransition, type FormEvent } from 'react'
 import { hangOrnamentAction } from '@/app/actions'
 import { dict, type Lang } from '@/lib/i18n'
@@ -7,14 +8,16 @@ import { MAX_BODY, MAX_NAME, ORNAMENT_KINDS } from '@/lib/validation'
 import { OrnamentIcon } from './Art'
 import { Turnstile } from './Turnstile'
 
-export function HangForm({ lang, treeId, siteKey, onDone, onCancel }: {
+export function HangForm({ lang, treeId, siteKey, revealed, onDone, onCancel }: {
   lang: Lang
   treeId: string
   siteKey: string
+  revealed: boolean
   onDone: (index: number, id: string) => void
   onCancel: () => void
 }) {
   const t = dict(lang)
+  const router = useRouter()
   const [kind, setKind] = useState(0)
   const [authorName, setAuthorName] = useState('')
   const [body, setBody] = useState('')
@@ -52,11 +55,13 @@ export function HangForm({ lang, treeId, siteKey, onDone, onCancel }: {
         bot: t.errors.bot,
         rate: t.errors.rate,
         closed: t.tree.closed,
-        revealed: t.card.locked,
+        revealed: t.hang.tooLate,
         full: t.tree.full,
         missing: t.errors.missing,
       }
       setError(messages[r.error] ?? t.errors.generic)
+      // Sunucu ağacı açmış, bu telefonun saati geride kalmış: sayfa da açılmış haline geçer.
+      if (r.error === 'revealed') router.refresh()
       // Turnstile jetonu tek kullanımlık; yeni deneme için kutu yenilenir.
       setToken(null)
       setWidgetKey((k) => k + 1)
@@ -107,10 +112,12 @@ export function HangForm({ lang, treeId, siteKey, onDone, onCancel }: {
           <span className="hint">{t.hang.publicHint}</span>
         </span>
       </label>
-      <p className="lock-note">{t.hang.lockNote}</p>
+      <p className="lock-note" role={revealed ? 'alert' : undefined}>
+        {revealed ? t.hang.tooLate : t.hang.lockNote}
+      </p>
       <Turnstile key={widgetKey} siteKey={siteKey} lang={lang} onToken={setToken} />
-      {!token && <p className="hint">{t.hang.verifying}</p>}
-      {error && (
+      {!token && !revealed && <p className="hint">{t.hang.verifying}</p>}
+      {error && !revealed && (
         <p className="error" role="alert">
           {error}
         </p>
@@ -119,7 +126,7 @@ export function HangForm({ lang, treeId, siteKey, onDone, onCancel }: {
         <button type="button" className="btn-ghost" onClick={onCancel}>
           {t.hang.cancel}
         </button>
-        <button className="btn" disabled={pending || !token || length === 0 || length > MAX_BODY}>
+        <button className="btn" disabled={revealed || pending || !token || length === 0 || length > MAX_BODY}>
           {pending ? t.hang.pending : t.hang.submit}
         </button>
       </div>
